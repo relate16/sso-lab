@@ -6,7 +6,7 @@
 
 SSO Lab은 중앙 인증 서비스와 서비스별 BFF를 직접 구현해, 비밀번호 없이 로그인하고 여러 업무 서비스에 다시 인증하지 않고 접근하는 과정을 보여주는 프로젝트입니다. 단순 로그인 화면에 그치지 않고 사용자·권한 관리, 세션 폐기, 중앙 로그아웃, 보안 통제와 배포 자동화까지 하나의 흐름으로 구성했습니다. `Quiet Winter Gallery`는 이 인증 구조를 실제 공개 서비스와 관리자 Studio에 적용한 2D 가상 전시 모듈입니다.
 
-**Live:** [Admin](https://today-sso-admin.duckdns.org) · [HR](https://today-sso-hr.duckdns.org) · [Auth](https://today-sso-auth.duckdns.org)
+**Live:** [Admin](https://today-sso-admin.duckdns.org) · [HR](https://today-sso-hr.duckdns.org) · [Auth](https://today-sso-auth.duckdns.org) · [Gallery](https://today-sso-gallery.duckdns.org)
 
 > 별도의 공용 계정은 제공하지 않습니다. Auth에서 이메일 인증으로 직접 회원가입한 뒤 Passwordless 로그인과 HR SSO 기능을 체험할 수 있습니다. 일반 가입자는 `USER` 권한을 받으며, 관리자 기능은 아래 화면을 통해 확인할 수 있습니다. 개인 시연 서버이므로 점검 중에는 접속이 일시적으로 제한될 수 있습니다.
 
@@ -92,17 +92,63 @@ HR과 Approval은 SSO를 사용하는 업무 Client의 예시입니다. 이 프�
 
 ## Quiet Winter Gallery
 
-`Quiet Winter Gallery`는 로그인 없이 작품을 탐색하고 문의할 수 있는 공개 갤러리와, 기존 Auth의 OIDC SSO로 보호되는 관리자 Studio를 함께 제공합니다. 작품 상세는 일반 상품 페이지 대신 **공간 + 작품 + 벽면 설명**을 중심으로 한 세 개의 2D Scene을 순환합니다.
+`Quiet Winter Gallery`는 **개인 작품을 온라인으로 전시하고 직접 관리할 공간이 필요해 SSO Lab에 추가 개발한 서비스**입니다. 방문자는 로그인 없이 작품을 감상하고 문의할 수 있으며, 관리자는 기존 중앙 Auth의 OIDC SSO를 통해 Studio에 접속합니다.
 
-- Home: 최근 공개 작품 최대 4점을 전시장 입구처럼 구성
-- Works: 작품명·설명 검색, 가격·크기·판매 상태 필터, 최신·가격 정렬
-- Scene Viewer: 정면 벽, 코너 공간, 긴 측면 복도를 `?scene=1~3`으로 재현
-- Studio: `ROLE_ADMIN` 서버 검증 후 작품·다중 이미지·대표 이미지·공개 순서·문의 상태 관리
-- Image pipeline: 비공개 원본과 재인코딩된 web/thumbnail JPEG를 분리 저장
+아래 화면은 **공개 작품 감상 → 전시 공간 탐색 → 중앙 인증을 통한 Studio 접속과 작품 관리** 흐름입니다.
+
+### 1. 로그인 없이 공개 작품을 둘러봅니다
+
+<p align="center">
+  <img src="docs/images/gallery/gallery-home.png" width="850" alt="최근 공개 작품 캐러셀과 전시 벽면을 보여주는 갤러리 홈">
+</p>
+
+홈에서는 최근 공개 작품을 캐러셀로 탐색하고, 최대 4점을 전시 벽면에서 함께 감상할 수 있습니다.
+
+### 2. 작품을 확대하고 설명과 정보를 확인합니다
+
+<p align="center">
+  <img src="docs/images/gallery/gallery-lightbox.png" width="850" alt="작품 이미지와 설명, 전시장에서 보기 및 문의 버튼이 있는 라이트박스">
+</p>
+
+작품 목록에서 검색·필터·정렬로 작품을 찾고, 라이트박스에서 이미지를 확대하거나 설명·재료·크기를 확인할 수 있습니다. 선택한 작품의 전시 공간으로 이동하거나 작품 문의를 남길 수 있습니다.
+
+### 3. 전시 공간에서 작품의 크기와 액자를 살펴봅니다
+
+<p align="center">
+  <img src="docs/images/gallery/gallery-scene.png" width="850" alt="전시 벽면에 걸린 작품과 설명, 확대·축소 및 다른 작품 탐색 기능">
+</p>
+
+작품의 실측 크기를 벽면 기준의 상대 크기에 반영하고, 액자와 벽면 설명을 함께 배치했습니다. 확대·축소와 작품 전환을 제공하며, 서로 다른 세 개의 2D Scene에서 감상할 수 있습니다.
+
+### 4. 작품 관리는 기존 중앙 인증을 거쳐 이용합니다
+
+#### Artist Studio — 관리자 로그인 시작
+
+<p align="center">
+  <img src="docs/images/gallery/gallery-button-to-auth.png" width="850" alt="홈 하단의 Artist Studio 로그인 진입 링크">
+</p>
+
+하단의 **Artist Studio**를 선택하면 로그인 상태를 확인하고, 인증이 필요한 경우 기존 SSO Auth 포털로 이동합니다.
+
+#### 인증 포털 — Passwordless 인증
+
+<p align="center">
+  <img src="docs/images/gallery/gallery-auth.png" width="850" alt="갤러리 Studio 접속을 위해 중앙 Auth에서 Email OTP로 인증하는 화면">
+</p>
+
+갤러리도 Admin·HR과 같은 중앙 인증을 사용합니다. 화면은 Email OTP 인증 예시이며 TOTP도 선택할 수 있습니다. 이미 유효한 중앙 SSO 세션이 있으면 추가 OTP 입력 없이 인증을 이어갑니다.
+
+#### Artist Studio — 인증 후 작품 관리
+
+<p align="center">
+  <img src="docs/images/gallery/gallery-admin.png" width="850" alt="인증된 관리자가 작품 등록·수정·공개 순서를 관리하는 Artist Studio">
+</p>
+
+인증 후 서버에서 `ROLE_ADMIN` 권한을 확인한 사용자만 Studio에 접근할 수 있습니다. 작품과 이미지의 등록·수정, 공개 순서 조정, 작품 보관·복원, 문의 상태 관리와 조회 통계를 제공합니다.
 
 판매 상태와 가격은 작품 안내와 문의를 위한 정보이며 결제·주문·배송 기능은 포함하지 않습니다.
 
-Gallery 공개 화면은 `GALLERY_HOSTNAME`으로 배포 주소를 설정하며, 로컬에서는 `http://127.0.0.1:5177`에서 확인할 수 있습니다. 자세한 설계는 [Gallery Architecture](docs/gallery/ARCHITECTURE.md)를 참고하세요.
+공개 갤러리는 [Quiet Winter Gallery](https://today-sso-gallery.duckdns.org)에서, 로컬에서는 `http://127.0.0.1:5177`에서 확인할 수 있습니다. 자세한 설계는 [Gallery Architecture](docs/gallery/ARCHITECTURE.md)를 참고하세요.
 
 ## 사용자 관점의 SSO 흐름
 
