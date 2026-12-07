@@ -1,6 +1,8 @@
 # Quiet Winter Gallery implementation log
 
 This log records the staged implementation required by the Gallery specification.
+It is historical evidence for those stages, not current test results or a work queue.
+Use [Test Guide](../TEST_GUIDE.md) for current verification scope and commands.
 
 ## Phase 1 — Foundation and backend skeleton
 

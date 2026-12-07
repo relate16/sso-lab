@@ -1,6 +1,13 @@
 # Local Setup
 
-이 절차는 다섯 Frontend를 Vite 개발 서버로 실행하고, Backend만 Docker Compose로 실행하는 로컬 개발 기준입니다. 실제 Gmail, Turnstile 또는 Production Secret은 사용하지 않습니다.
+이 문서는 다섯 Frontend의 Vite 실행, 격리 Docker Backend 실행과 기존 SSH 공유 DB 실행을
+설명합니다. UI 변경의 기본 수동 확인은 SSH tunnel로 실제 운영 PostgreSQL에 연결한
+로컬 Backend·Frontend를 사용합니다. 자동 테스트는 이 DB에 연결하지 않으며,
+로컬 단위/H2와 CI의 격리 PostgreSQL 경로를 따릅니다. 상세 기준은 [Test Guide](TEST_GUIDE.md)를 봅니다.
+
+아래 기본 local/test 설정은 실제 Gmail/Turnstile과 운영 애플리케이션 Secret을 사용하지
+않습니다. 공유 DB mode의 승인된 DB 접속값은 ignored 로컬 파일에만 두고, 그 밖의
+암호화·OIDC 등 애플리케이션 Secret은 로컬 전용 값을 사용합니다.
 
 ## 1. 도구와 로컬 설정
 
@@ -25,7 +32,10 @@ cp .env.frontend.local.example .env.frontend.local
 
 `.env`에는 Docker Compose와 Backend용 로컬 설정 및 개발 전용 Secret을 넣습니다. `.env.frontend.local`은 다섯 Vite port와 loopback Backend target만 관리합니다. 두 파일 모두 Git 대상이 아니며 Production 값을 복사하지 않습니다.
 
-Backend가 별도 승인된 공유 서버 DB를 사용해야 할 때만 `.env.backend.local.example`을 `.env.backend.local`로 복사합니다. 이 파일은 Git에서 제외되며 DB password와 모든 local-only Secret을 보관합니다. 공유 DB mode를 사용하지 않을 때에는 만들 필요가 없습니다.
+기존 방식으로 실제 데이터를 연결해 UI를 확인할 때는 `.env.backend.local.example`을
+`.env.backend.local`로 복사해 준비합니다. 이 파일은 Git에서 제외되며 승인된 DB password와
+local-only 애플리케이션 Secret을 보관합니다. 이미 설정되어 있으면 덮어쓰지 않습니다.
+격리 자동 테스트만 수행할 때는 공유 DB 파일이나 SSH 연결이 필요하지 않습니다.
 
 기본 local/test 정책은 다음과 같습니다. `docker-compose.local.yml`이 이를 명시적으로 적용하며 CSRF는 비활성화하지 않습니다.
 
@@ -73,9 +83,12 @@ docker compose --env-file .env --env-file .env.frontend.local \
 
 PostgreSQL은 host에 publish하지 않습니다. Auth Server만 Identity DB에 직접 접근하는 서비스 경계도 그대로 유지됩니다.
 
-### 선택 사항: SSH tunnel을 통한 공유 서버 DB mode
+### 수동 UI 확인: SSH tunnel을 통한 운영 DB 연결
 
-기본 개발 mode는 위의 격리된 local PostgreSQL입니다. 개인 시연 환경에서 기존 서버 PostgreSQL을 의도적으로 공유할 때에는 두 번째 PowerShell에서 tunnel을 먼저 엽니다.
+자동 테스트는 운영 DB 연결과 분리하며 PostgreSQL 자동 검증은 CI에서 수행합니다.
+실제 데이터로 UI를 확인할 때에는 두 번째 PowerShell에서 기존 SSH tunnel을 먼저 엽니다.
+연결 대상은 실제 운영 DB이므로 등록·수정·삭제 검증은 대상·영향을 설명하고 확인받습니다.
+조회 통계·세션 등 화면 조작의 부수 기록도 구분해 설명합니다.
 
 ```powershell
 Copy-Item .env.backend.local.example .env.backend.local
@@ -112,7 +125,7 @@ Docker Desktop 없이 Windows에서 빌드된 Spring Boot JAR를 직접 실행�
 
 #### IntelliJ에서 다섯 Backend 실행
 
-Repository의 `.run/`에는 네 Java `Application` 구성과 이를 병렬로 실행하는
+Repository의 `.run/`에는 다섯 Java `Application` 구성과 이를 병렬로 실행하는
 `All Local Backends` compound 구성이 포함되어 있습니다. IntelliJ가 Gradle project를
 동기화하면 상단 실행 목록에서 자동으로 읽습니다. 기존에 사용자가 직접 만든 임시
 run configuration은 그대로 둘 수 있지만, 공유 구성과 이름이 다른 중복 항목은 삭제해도 됩니다.
@@ -127,7 +140,7 @@ Copy-Item .env.approval-server.local.example .env.approval-server.local
 Copy-Item .env.gallery-server.local.example .env.gallery-server.local
 ```
 
-실제 네 overlay와 `.env.backend.local`은 모두 Git ignored입니다. 공통 credential, crypto,
+실제 다섯 overlay와 `.env.backend.local`은 모두 Git ignored입니다. 공통 credential, crypto,
 SMTP, local OIDC 값과 shared DB 안전장치는 `.env.backend.local` 한 곳에서 관리하고,
 각 overlay에는 해당 서버의 loopback port, Spring profile, session cookie 이름만 둡니다.
 각 IntelliJ 구성은 공통 파일과 자기 overlay를 함께 읽으므로 VM options와 program arguments는
@@ -152,6 +165,9 @@ PowerShell JAR 방식과 같은 local issuer, callback, Flyway 차단 및 shared
 - JDBC endpoint가 `127.0.0.1` 또는 `host.docker.internal` tunnel인지
 - issuer와 redirect가 local loopback URL인지
 - OAuth client ID가 Production 기본 ID가 아닌 `sso-local-*`인지
+
+`SSO_LOCAL_SHARED_DB_ACKNOWLEDGED=true`는 공유 연결의 위험을 인지한다는 기동 조건입니다.
+자동 테스트를 운영 DB에서 실행하거나 개별 운영 데이터를 임의 변경하는 권한이 아닙니다.
 
 Auth Server는 local-only HR/Approval/Admin/Gallery client row를 별도 ID로 upsert합니다. BFF의 registration ID와 callback path는 기존 `hr-client`, `approval-client`, `admin-client`, `gallery-client`를 유지하므로 local UI 경로는 변하지 않습니다. Production client row는 수정하지 않습니다.
 

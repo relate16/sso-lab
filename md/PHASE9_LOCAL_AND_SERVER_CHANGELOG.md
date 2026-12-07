@@ -105,4 +105,5 @@ client ID와 Secret의 form-urlencoded 처리가 누락된 진단 오류였다. 
 세 client 모두 `400 invalid_grant`였고 token은 발급되지 않았다.
 
 최종 검증 시 실제 사용자, credential, OTP, OAuth authorization, pending Email 변경 및
-Audit data는 0이었다. 상세 운영 기준은 `docs/PRODUCTION_STATUS.md`를 따른다.
+Audit data는 0이었다. 이는 당시 검증 기록이며 현재 운영 상태를 뜻하지 않는다.
+백업 정보와 복원 주의사항은 [Deployment](../docs/DEPLOYMENT.md#backup)에 통합했다.

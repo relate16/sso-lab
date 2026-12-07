@@ -5,8 +5,8 @@
 `/opt/sso-lab`이며 서로의 `.env`, `secrets`, volume을 공유하지 않는다.
 
 현재 실제 Production release, source commit, Flyway/backup 및 rollback 기준은
-[Production Status](PRODUCTION_STATUS.md)에 기록한다. 일반 절차보다 해당 상태 기록의
-구체적인 version·backup 정보가 최신 운영 기준이다.
+운영 작업 시 서버와 GitHub Actions 배포 기록에서 확인한다. 아래의 과거 백업 정보는
+당시 복원 이력을 찾기 위한 참고값이며 현재 version·backup 상태를 대신하지 않는다.
 
 ## 사전 조건
 
@@ -69,8 +69,10 @@ workflow secret으로 두지 않는다.
    기동한다.
 8. Flyway, health, TLS, OIDC discovery/JWKS, SSO/logout smoke test를 수행한다.
 
-현재 schema 기준은 Auth V1~V8과 Gallery V1이다. Gallery migration은 작품, 다중 이미지와
-문의 table을 전용 `gallery` schema에 만든다. 운영 적용 전 PostgreSQL logical backup과
+현재 저장소의 migration은 Auth V1~V8과 Gallery V1~V4이다. Gallery는 작품·이미지·문의,
+carousel focus, 조회 통계·archive와 방문자 IP를 전용 `gallery` schema에서 관리한다.
+파일 존재가 운영 적용 완료를 뜻하지 않으므로 실제 상태는 Flyway history로 확인한다.
+운영 적용 전 PostgreSQL logical backup과
 `auth.flyway_schema_history`, `gallery.flyway_schema_history`를 기록하고, migration 실패 시
 volume이나 image storage를 삭제하지 않는다.
 
@@ -93,6 +95,15 @@ docker compose --env-file .env -f docker-compose.yml -f docker-compose.prod.yml 
 80/443을 publish하는지 확인한다. 로그를 수집할 때 Secret, email, OTP, token을
 출력하거나 검색 결과에 포함하지 않는다.
 
+격리 E2E와 운영 smoke의 검증 범위를 구분한다. health/TLS/OIDC endpoint와 접근 경계의
+비파괴 점검만 수행했다면 실제 사용자 생성·변경·삭제, Gmail/Turnstile과 전체 Browser
+SSO/logout까지 검증했다고 보고하지 않는다.
+
+client token 인증을 직접 진단할 때 `client_secret_basic`은 client ID와 Secret을 각각
+form-url-encode한 뒤 `:`로 연결하고 Base64 처리해야 한다. 이 인코딩이 빠져 발생한
+401을 Secret 불일치로 단정하지 않는다. 생성한 credential은 출력하지 않으며,
+`invalid_grant` 응답만으로 유효 code 교환과 Token 발급까지 성공했다고 판단하지 않는다.
+
 ## Update
 
 1. 현재 source commit, image/container, volume/network 상태와 DB backup 상태를
@@ -114,6 +125,27 @@ environment로 강제하므로 서버의 Secret이나 `.env` 값을 GitHub에 �
 backup 파일은 repository 밖의 접근 제한 저장소에 두고 암호화한다. Secret
 backup과 DB backup은 별도 접근 정책으로 관리한다.
 
+각 백업에는 대상 DB/schema, source·image version, Flyway history, checksum과 주요
+table row count를 연결해 보존한다. 운영과 분리된 PostgreSQL에서 restore를 시험하고
+schema·migration·데이터가 복원되는지 확인한다. dump 생성 성공만으로 복원 가능성을
+보장하지 않는다. 백업 파일과 Secret 원문은 Git에 넣지 않는다.
+
+### 과거 백업 참고 — 2026-09-01, pre-v1.1.0
+
+당시 Auth V7 적용 전 V1~V6 DB를 PostgreSQL custom format으로 백업했다.
+
+| 항목 | 당시 기록 |
+|---|---|
+| Backup ID | `20260901T014319Z-pre-v1.1.0` |
+| 저장 경로 | `/home/today/.local/state/sso-lab/backups/postgres/20260901T014319Z-pre-v1.1.0/` |
+| Dump | `today_sso-v1-v6.dump` |
+| 복원 검증 | 분리된 PostgreSQL 17에서 full restore, V1~V6 이력·V7 미존재·주요 row count 확인 |
+
+이는 당시 검증 기록이다. 현재 파일의 존재·checksum·접근 권한·복구 대상과의 적합성은
+다시 확인해야 한다. 당시 DB가 비어 있었다는 기록을 지금의 데이터 상태나 향후 롤백
+안전성의 근거로 사용하지 않는다. DB를 과거 시점으로 복원하면 그 이후 데이터가 유실될
+수 있으므로 실제 복구 전 현재 상태를 백업하고 복구 시점과 손실 범위를 확인한다.
+
 ## Rollback
 
 deploy workflow는 실행별 state 디렉터리에 변경 전 source commit, container,
@@ -126,9 +158,18 @@ workflow에 다시 입력한다. Flyway migration이 이전 image와 비호환�
 되돌리지 말고 검증된 DB restore/runbook을 따른다. volume 삭제는 rollback이 아니다.
 구체 명령은 `docs/PHASE8_INFRA.md`를 참조한다.
 
-현재 V7에는 pending Email 변경 lifecycle과 새 Audit event가 포함되어 있으므로
-`v1.0.0` application-only rollback을 안전하다고 가정하지 않는다. 현재 검증된 V1~V6
-restore 기준과 정확한 경로는 [Production Status](PRODUCTION_STATUS.md)를 따른다.
+Auth V7은 pending Email 변경 table/FK/제약과 `USERNAME_CHANGED`, `EMAIL_CHANGED`,
+`ACCOUNT_DELETED` Audit event를 추가했다. `v1.0.0`은 이 lifecycle과 Email 변경·Hard Delete
+후의 Session/OAuth/credential 폐기 의미를 동일하게 처리한다고 보장할 수 없다.
+schema가 additive라는 이유만으로 `v1.0.0` application-only rollback을 안전하다고
+가정하지 않는다. 이후 migration도 배포 대상 image와 같은 방식으로 호환성을 확인한다.
+
+호환성이 입증되지 않은 장애는 외부 유입과 application writer 중지 필요성을 포함해
+상태를 보존하고 복구 방법을 결정한다. V7 배포 당시 대안은 검증된 pre-v1.1.0 DB backup과
+`v1.0.0`의 조합 또는 V7을 이해하는 forward-fix image였다. 현재 장애에 이 조합을 그대로
+적용하지 말고 실제 schema·데이터와 맞는 image/restore 또는 forward-fix를 선택한다.
+실제 DB restore, volume 변경과 release 전환은 영향과 복구 계획을 보고하고 해당 운영
+변경에 대한 승인을 받은 범위에서 수행한다. `down -v`는 rollback 절차가 아니다.
 
 ## 재부팅 및 장애 점검
 

@@ -9,3 +9,5 @@ RUN mkdir -p /tests/test-results && chown -R pwuser:pwuser /tests
 
 USER pwuser
 ENTRYPOINT ["npm", "test", "--"]
+# The isolated stack supplies the SSO portals; API-mocked UI tests need local Vite servers.
+CMD ["tests/phase9.spec.ts"]

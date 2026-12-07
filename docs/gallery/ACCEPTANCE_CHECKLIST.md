@@ -1,6 +1,9 @@
 # Quiet Winter Gallery acceptance checklist
 
-Checked against `quiet-winter-gallery-ai-agent-development-spec.md` after Phase 5.
+Historical Phase 5 checklist. The original external specification is not tracked in this repository.
+Checks and pending items below describe that delivery, not current verification or open work.
+For current behavior and verification, use [architecture](ARCHITECTURE.md) and
+[Test Guide](../TEST_GUIDE.md); rerun relevant checks for each change.
 
 ## Public
 

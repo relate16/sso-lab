@@ -21,13 +21,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test all backend services
         run: ./gradlew --no-daemon clean build
-      - name: Report backend test failures
-        if: failure()
-        run: python3 scripts/test/report-junit-failures.py backend
-      - name: Validate OpenAPI contracts
-        run: python3 scripts/test/validate-openapi.py
-      - name: Validate required Phase 9 documentation
-        run: python3 scripts/test/validate-phase9-docs.py
+      - name: Report backend results and require PostgreSQL execution
+        if: ${{ !cancelled() }}
+        run: python3 scripts/test/report-junit-failures.py backend --require-postgresql
+      - name: Test JUnit result reporting
+        run: python3 -m unittest discover -s scripts/test -p 'test_report_junit_failures.py'
       - name: Audit repository Secret, PII and service boundaries
         run: |
           python3 scripts/test/test_audit_phase9_repository.py

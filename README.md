@@ -304,7 +304,7 @@ GitHub Actions는 Pull Request와 `main` push에서 다음을 자동 검증합�
 
 - 다섯 Backend 전체 Gradle build와 PostgreSQL Testcontainers
 - 다섯 Frontend의 unit test, lint, production build
-- OpenAPI/필수 문서 계약
+- JUnit 결과 집계와 PostgreSQL 테스트의 실제 실행 확인
 - Secret·PII·Browser Storage·서비스 경계 Audit
 - Production Compose rendering, Docker image build, Secret mount와 health
 
@@ -313,6 +313,19 @@ Release workflow는 기존 tag를 덮어쓰지 않는 immutable GHCR image 10개
 - [Test Guide](docs/TEST_GUIDE.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Phase 9 Traceability](md/PHASE9_TEST_DOCS_TRACEABILITY.md)
+
+## Codex와 함께 개발하기
+
+공통 작업 기준은 [AGENTS.md](AGENTS.md), Backend·Frontend와 Gallery의 차이는 해당
+하위 지침에서 관리합니다. 변경 검증에는 [sso-lab-verify](.agents/skills/sso-lab-verify/SKILL.md)를
+사용합니다. 현재 도구의 기본 하네스와 기존 테스트·CI를 활용하며 별도 에이전트 실행기를
+추가하지 않습니다. 로컬 검증과 CI 검증을 구분하고, Docker 없는 PC에서 스킵된 DB 테스트는
+통과로 보고하지 않습니다. 실제 명령과 검증 범위는 [Test Guide](docs/TEST_GUIDE.md)를 참고합니다.
+UI 수동 확인은 기존 SSH tunnel과 운영 DB에 연결한 로컬 Backend·Frontend를 사용합니다.
+운영 데이터 변경은 사전에 확인받으며, 이 연결을 데이터 생성·삭제 자동 테스트에 사용하지 않습니다.
+
+다음 실제 기능 개발에 적용한 뒤 재작업·불필요한 변경·검증 누락·시간을 보고 조정합니다.
+과거 Phase 문서는 당시 기록이며 현재 구현이나 운영 상태의 증거가 아닙니다.
 
 ## 실행하기
 
@@ -347,7 +360,8 @@ Backend와 Secret 준비, 격리된 local DB, SSH tunnel을 이용한 선택적 
 backend/                 Auth/Admin/HR/Approval/Gallery 및 shared infrastructure
 frontend/                다섯 React Web과 공통 Vite 개발 설정
 docs/images/demo/        README용 SSO 화면 흐름
-docs/openapi/            public/internal OpenAPI 3.1 계약
+AGENTS.md                Codex 공통 작업 기준 (하위 디렉터리에 세부 지침)
+.agents/skills/          프로젝트 전용 변경 검증 스킬
 e2e/                     Playwright Browser E2E
 infra/                   Docker/Caddy/test configuration
 scripts/                 local 실행과 보안·인프라 검증 자동화

@@ -24,11 +24,16 @@ build/
 .gradle-user-home/
 .gradle-codex/
 .tooling/
+__pycache__/
+*.pyc
 
 # Frontend
 node_modules/
 dist/
 .pnpm-store/
+test-results/
+playwright-report/
+blob-report/
 
 # IDE
 .idea/

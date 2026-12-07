@@ -106,7 +106,7 @@ AWS KMS direct crypto는 v1에 구현되지 않았습니다. JWT/AES key 처리 
 
 Route 53 또는 기존 DNS에서 다섯 hostname을 Elastic/Public IP로 연결합니다. Caddy 80/443만 public이고 TLS는 public CA를 사용합니다. Security Group, Caddy hostname, issuer, exact redirect/logout URI가 같은 값을 사용해야 합니다.
 
-Compose render 후 GHCR immutable image digest와 port/network를 확인하고 `up -d --wait --no-build`합니다. PostgreSQL은 같은 EC2의 encrypted EBS-backed Docker volume을 기본 예제로 사용하며 Auth V1-V8과 Gallery V1 migration을 적용합니다. RDS로 옮길 때는 private subnet/Security Group, TLS JDBC, credential provider, backup/maintenance/latency와 비용을 별도 설계하고 Auth와 Gallery가 각자 소유 schema에만 연결되도록 제한합니다.
+Compose render 후 GHCR immutable image digest와 port/network를 확인하고 `up -d --wait --no-build`합니다. PostgreSQL은 같은 EC2의 encrypted EBS-backed Docker volume을 기본 예제로 사용합니다. migration은 배포할 소스의 Auth/Gallery `db/migration` 디렉터리가 기준이며 실제 적용 버전은 각 schema의 Flyway history로 확인합니다. RDS로 옮길 때는 private subnet/Security Group, TLS JDBC, credential provider, backup/maintenance/latency와 비용을 별도 설계하고 Auth와 Gallery가 각자 소유 schema에만 연결되도록 제한합니다.
 
 Health는 다섯 Backend, PostgreSQL, Caddy, OIDC discovery/JWKS를 확인합니다. Bootstrap Admin, HR→Approval SSO, Gallery Studio OIDC, TOTP, back-channel/global logout smoke를 수행합니다.
 

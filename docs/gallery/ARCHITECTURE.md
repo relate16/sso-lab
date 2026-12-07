@@ -34,6 +34,7 @@ Studio routes:
 - `/studio/artworks/new` — 작품 생성
 - `/studio/artworks/{id}` — 편집, 공개, 이미지와 대표 이미지 관리
 - `/studio/inquiries` — 문의 목록과 상태 관리
+- `/studio/analytics` — 조회 집계와 관리자 전용 최근 조회 기록
 
 ## API
 
@@ -41,6 +42,7 @@ Studio routes:
 - `GET /api/v1/gallery/artworks`
 - `GET /api/v1/gallery/artworks/{publicId}`
 - `POST /api/v1/gallery/inquiries`
+- `POST /api/v1/gallery/artworks/{publicId}/views` — 조건을 만족한 공개 작품 노출 기록
 - `GET|POST /api/v1/gallery/studio/artworks`
 - `GET|PATCH|DELETE /api/v1/gallery/studio/artworks/{id}`
 - `PATCH /api/v1/gallery/studio/artworks/order`
@@ -51,7 +53,8 @@ Studio routes:
 - `GET /api/v1/gallery/studio/analytics` — 조회수·순 방문자 집계
 - `GET /api/v1/gallery/studio/analytics/views?page=0&size=20` — 관리자 전용 최근 조회 기록
 
-공개 목록과 상세는 `published=true`만 조회한다. Studio는 내부 UUID를 사용하고 공개 route는
+공개 목록과 상세는 `published=true`와 `archivedAt IS NULL`을 함께 검사한다.
+작품 삭제는 archive이며 문의·통계를 보존한다. Studio는 내부 UUID를 사용하고 공개 route는
 별도의 public UUID를 사용한다.
 
 ## Scene Viewer

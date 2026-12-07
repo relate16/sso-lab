@@ -2,6 +2,9 @@
 
 검증일: 2026-08-31
 
+> 아래는 당시 실행·산출물 기록입니다. 이후 수동 OpenAPI와 문서 키워드 검사는 정리했습니다.
+> 현재 실행 절차와 검증 범위는 [Test Guide](TEST_GUIDE.md)를 따릅니다.
+
 Phase 9는 요구사항 추적, Backend/Frontend 테스트, 격리 Browser E2E, OpenAPI,
 필수 문서와 최종 보안 감사를 완료했다. Production 환경과 실제 Gmail/Turnstile은
 변경하거나 호출하지 않았다.
@@ -73,5 +76,5 @@ Production에 배포했다. deploy-only workflow run `33461384791`이 성공했�
 
 Production smoke는 실제 사용자/Gmail/Turnstile을 사용하지 않는 비파괴 범위로 수행했다.
 따라서 격리 E2E의 test user lifecycle 및 authenticated browser SSO/logout과 Production의
-실제 TLS/OIDC/client/security-boundary smoke는 서로 대체하지 않는다. 현재 상태,
-backup과 rollback 제한은 [Production Status](PRODUCTION_STATUS.md)에 기록한다.
+실제 TLS/OIDC/client/security-boundary smoke는 서로 대체하지 않는다.
+당시 backup 정보와 rollback 주의사항은 [Deployment](DEPLOYMENT.md#backup)에 통합했다.

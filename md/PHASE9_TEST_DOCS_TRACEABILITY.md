@@ -2,6 +2,9 @@
 
 작성일: 2026-08-31
 
+> 당시 요구사항과 실행 결과의 추적 기록입니다. 현재 완료 조건이나 CI 구성으로 사용하지 않습니다.
+> 수동 OpenAPI·문서 키워드 검사는 이후 정리했습니다. 현재 절차는 [Test Guide](../docs/TEST_GUIDE.md)를 봅니다.
+
 기준 문서: `AI_AGENT_MASTER_SPEC_SSO_LAB.md`, `AI_AGENT_START_HERE.md`
 기준 커밋: `a2d1d06eb5095bcbe1c0da2227adea255efbc907`
 
